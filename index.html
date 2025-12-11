@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=no" />
+  <meta name="theme-color" content="#4361ee" />
+  <meta name="description" content="StudyFlow - Gerenciador de Tarefas Escolares Offline">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <!-- Manifest PWA -->
+  <link rel="manifest" href="/manifest.json">
+  
+  <!-- Ícones para PWA -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
+  
+  <title>StudyFlow - Gerenciador de Tarefas</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Service Worker Registration -->
+  <script>
+    // Registrar Service Worker para funcionamento offline
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/sw.js').then(
+          function(registration) {
+            console.log('ServiceWorker registrado com sucesso: ', registration.scope);
+          },
+          function(err) {
+            console.log('Falha ao registrar ServiceWorker: ', err);
+          }
+        );
+      });
+    }
+  </script>
+  
+  <style>
+    /* ========== VARIÁVEIS GLOBAIS ========== */
+    :root {
+      --primary: #4361ee;
+      --primary-dark: #3a56d4;
+      --secondary: #7209b7;
+      --success: #4cc9f0;
+      --danger: #f72585;
+      --warning: #f8961e;
+      --light: #f8f9fa;
+      --dark: #212529;
+      --gray: #6c757d;
+      --light-gray: #e9ecef;
+      --border-radius: 12px;
+      --box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ========== RESET & BASE ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      color: var(--dark);
+      min-height: 100vh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      font-size: 15px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ========== LAYOUT PRINCIPAL ========== */
+    .app-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 768px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 12px;
+    }
+
+    /* ========== CABEÇALHO ========== */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      margin-bottom: 15px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: transparent;
+      backdrop-filter: blur(10px);
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 20px;
+    }
+
+    .logo-text h1 {
+      font-size: 20px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .logo-text .subtitle {
+      font-size: 11px;
+      color: var(--gray);
+      font-weight: 500;
+    }
+
+    /* ========== ESTATÍSTICAS ========== */
+    .stats-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: var(--border-radius);
+      padding: 15px;
+      box-shadow: var(--box-shadow);
+      text-align: center;
+      transition: var(--transition);
+    }
+
+    .stat-card:active {
+      transform: scale(0.95);
+    }
+
+    .stat-number {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--gray);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ========== BOTÕES DE AÇÃO ========== */
+    .action-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-btn {
+      padding: 15px;
+      border: none;
+      border-radius: var(--border-radius);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: white;
+      color: var(--dark);
+      box-shadow: var(--box-shadow);
+    }
+
+    .action-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+    }
+
+    .action-btn.warning {
+      background: linear-gradient(135deg, var(--warning), #f3722c);
+      color: white;
+    }
+
+    .action-btn.success {
+      background: linear-gradient(135deg, var(--success), #00bbf9);
+      color: white;
+    }
+
+    .action-btn.danger {
+      background: linear-gradient(135deg, var(--danger), #f15bb5);
+      color: white;
+    }
+
+    /* ========== FILTROS ========== */
+    .filter-container {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+      padding-bottom: 5px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .filter-container::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-btn {
+      padding: 10px 16px;
+      border: 2px solid var(--light-gray);
+      background: white;
+      border-radius: 25px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .filter-btn.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: white;
+    }
+
+    /* ========== LISTA DE TAREFAS ========== */
+    .tasks-container {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 80px;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .task-item {
+      background: white;
+      border-radius: var(--border-radius);
+      padding: 16px;
+      box-shadow: var(--box-shadow);
+      border-left: 5px solid var(--primary);
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .task-item:active {
+      transform: scale(0.98);
+    }
+
+    .task-item.completed {
+      opacity: 0.8;
+      background: #f8f9fa;
+    }
+
+    .task-item.completed .task-title {
+      text-decoration: line-through;
+      color: var(--gray);
+    }
+
+    .task-item.priority-high {
+      border-left-color: var(--danger);
+    }
+
+    .task-item.priority-medium {
+      border-left-color: var(--warning);
+    }
+
+    .task-item.priority-low {
+      border-left-color: var(--success);
+    }
+
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .task-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--dark);
+      line-height: 1.3;
+      flex: 1;
+      padding-right: 10px;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .task-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 14px;
+      background: var(--light-gray);
+    }
+
+    .task-btn:active {
+      transform: scale(0.9);
+    }
+
+    .task-btn.complete {
+      background: rgba(76, 201, 240, 0.1);
+      color: var(--success);
+    }
+
+    .task-btn.edit {
+      background: rgba(248, 150, 30, 0.1);
+      color: var(--warning);
+    }
+
+    .task-btn.delete {
+      background: rgba(247, 37, 133, 0.1);
+      color: var(--danger);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--gray);
+    }
+
+    .meta-item i {
+      font-size: 14px;
+    }
+
+    .task-desc {
+      font-size: 14px;
+      color: var(--dark);
+      line-height: 1.4;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .task-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--light-gray);
+    }
+
+    .task-tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      padding: 4px 10px;
+      background: var(--light-gray);
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tag.subject {
+      background: #e3f2fd;
+      color: #1565c0;
+    }
+
+    .tag.priority {
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    .tag.priority-high {
+      background: #ffebee;
+      color: #c62828;
+    }
+
+    .tag.priority-medium {
+      background: #fff3e0;
+      color: #ef6c00;
+    }
+
+    .tag.priority-low {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    /* ========== FORMULÁRIO ========== */
+    .form-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .form-overlay.active {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .form-container {
+      background: white;
+      border-radius: var(--border-radius);
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(50px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .form-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--light-gray);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--dark);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .form-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--gray);
+      padding: 0;
+      line-height: 1;
+    }
+
+    .form-content {
+      padding: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      color: var(--dark);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 14px;
+      border: 2px solid var(--light-gray);
+      border-radius: 10px;
+      font-size: 16px;
+      transition: var(--transition);
+      background: #fafbfc;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+    }
+
+    textarea.form-control {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .form-footer {
+      padding: 20px;
+      border-top: 1px solid var(--light-gray);
+      display: flex;
+      gap: 10px;
+    }
+
+    .form-footer .btn {
+      flex: 1;
+    }
+
+    /* ========== TEMPORIZADOR ========== */
+    .timer-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .timer-overlay.active {
+      display: flex;
+    }
+
+    .timer-container {
+      background: white;
+      border-radius: var(--border-radius);
+      width: 100%;
+      max-width: 400px;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .timer-display {
+      font-size: 72px;
+      font-weight: 800;
+      color: var(--primary);
+      font-family: 'Courier New', monospace;
+      margin: 30px 0;
+      text-shadow: 0 2px 10px rgba(67, 97, 238, 0.2);
+    }
+
+    .timer-progress {
+      height: 10px;
+      background: var(--light-gray);
+      border-radius: 5px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .timer-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transition: width 1s linear;
+    }
+
+    .timer-modes {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .timer-mode-btn {
+      flex: 1;
+      padding: 12px;
+      border: 2px solid var(--light-gray);
+      background: white;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .timer-mode-btn.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: white;
+    }
+
+    .timer-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .timer-btn {
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition);
+    }
+
+    .timer-btn:active {
+      transform: scale(0.95);
+    }
+
+    .timer-btn.primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .timer-btn.secondary {
+      background: var(--light-gray);
+      color: var(--dark);
+    }
+
+    .timer-btn.success {
+      background: var(--success);
+      color: white;
+    }
+
+    .timer-status {
+      font-size: 14px;
+      color: var(--gray);
+      min-height: 20px;
+      margin-top: 10px;
+    }
+
+    /* ========== MENU INFERIOR ========== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      box-shadow: 0 -2px 20px rgba(0, 0, 0, 0.1);
+      z-index: 999;
+      padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: space-around;
+      max-width: 768px;
+      margin: 0 auto;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-decoration: none;
+      color: var(--gray);
+      padding: 8px 12px;
+      border-radius: 10px;
+      transition: var(--transition);
+      position: relative;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      background: rgba(67, 97, 238, 0.1);
+    }
+
+    .nav-item i {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .nav-item span {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: var(--danger);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 10px;
+      transform: translate(25%, -25%);
+    }
+
+    /* ========== MODAL ========== */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: var(--border-radius);
+      width: 100%;
+      max-width: 400px;
+      padding: 25px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--dark);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--gray);
+    }
+
+    .modal-body {
+      margin-bottom: 25px;
+      line-height: 1.6;
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 12px;
+    }
+
+    .modal-footer .btn {
+      flex: 1;
+    }
+
+    /* ========== NOTIFICAÇÃO ========== */
+    .notification {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      background: white;
+      border-radius: var(--border-radius);
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      z-index: 3000;
+      transform: translateY(-100px);
+      transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      border-left: 5px solid var(--primary);
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .notification.show {
+      transform: translateY(0);
+    }
+
+    .notification.success {
+      border-left-color: var(--success);
+    }
+
+    .notification.warning {
+      border-left-color: var(--warning);
+    }
+
+    .notification.error {
+      border-left-color: var(--danger);
+    }
+
+    .notification i {
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .notification.success i {
+      color: var(--success);
+    }
+
+    .notification.warning i {
+      color: var(--warning);
+    }
+
+    .notification.error i {
+      color: var(--danger);
+    }
+
+    .notification-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notification-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .notification-message {
+      font-size: 13px;
+      color: var(--gray);
+      line-height: 1.4;
+    }
+
+    /* ========== ESTADO OFFLINE ========== */
+    .offline-indicator {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: var(--warning);
+      color: white;
+      text-align: center;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 4000;
+      transform: translateY(-100%);
+      transition: transform 0.3s ease;
+    }
+
+    .offline-indicator.show {
+      transform: translateY(0);
+    }
+
+    .offline-indicator i {
+      margin-right: 8px;
+    }
+
+    /* ========== BOTÕES ========== */
+    .btn {
+      padding: 15px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+    }
+
+    .btn-secondary {
+      background: var(--light-gray);
+      color: var(--dark);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, var(--success), #00bbf9);
+      color: white;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--danger), #f15bb5);
+      color: white;
+    }
+
+    /* ========== ESTADO VAZIO ========== */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--gray);
+    }
+
+    .empty-state i {
+      font-size: 60px;
+      margin-bottom: 20px;
+      color: var(--light-gray);
+    }
+
+    .empty-state h3 {
+      font-size: 18px;
+      margin-bottom: 10px;
+      color: var(--dark);
+      font-weight: 700;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      margin-bottom: 25px;
+    }
+
+    /* ========== LOADING ========== */
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 50px;
+      color: var(--gray);
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--light-gray);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 15px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ========== AJUSTES RESPONSIVOS ========== */
+    @media (min-width: 768px) {
+      body {
+        padding: 20px;
+      }
+      
+      .app-container {
+        padding: 20px;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        background: white;
+        margin-top: 20px;
+        margin-bottom: 20px;
+      }
+      
+      .bottom-nav {
+        position: static;
+        margin-top: 20px;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+      }
+      
+      .offline-indicator {
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-100%);
+        width: auto;
+        max-width: 400px;
+        border-radius: var(--border-radius);
+      }
+      
+      .offline-indicator.show {
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+
+    /* ========== UTILITÁRIOS ========== */
+    .hidden {
+      display: none !important;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .mt-20 {
+      margin-top: 20px;
+    }
+
+    .mb-20 {
+      margin-bottom: 20px;
+    }
+
+    .p-20 {
+      padding: 20px;
+    }
+
+    /* ========== ANIMAÇÕES ========== */
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+
+    /* ========== SCROLLBAR PERSONALIZADA ========== */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--light-gray);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gray);
+    }
+  </style>
+</head>
+<body>
+  <!-- Indicador Offline -->
+  <div class="offline-indicator" id="offlineIndicator">
+    <i class="fas fa-wifi-slash"></i>
+    <span>Você está offline. Modo offline ativado.</span>
+  </div>
+
+  <!-- Notificação -->
+  <div class="notification" id="notification">
+    <i class="fas fa-check-circle"></i>
+    <div class="notification-content">
+      <div class="notification-title" id="notificationTitle">Sucesso!</div>
+      <div class="notification-message" id="notificationMessage">Operação realizada com sucesso.</div>
+    </div>
+  </div>
+
+  <!-- Container Principal -->
+  <div class="app-container">
+    <!-- Cabeçalho -->
+    <header class="app-header">
+      <div class="logo-container">
+        <div class="logo-icon">
+          <i class="fas fa-graduation-cap"></i>
+        </div>
+        <div class="logo-text">
+          <h1>StudyFlow</h1>
+          <div class="subtitle" id="connectionStatus">✅ Conectado</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="task-btn" id="syncBtn" title="Sincronizar">
+          <i class="fas fa-sync-alt"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Estatísticas -->
+    <div class="stats-container">
+      <div class="stat-card">
+        <div class="stat-number" id="totalTasks">0</div>
+        <div class="stat-label">Tarefas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="pendingTasks">0</div>
+        <div class="stat-label">Pendentes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="completedTasks">0</div>
+        <div class="stat-label">Concluídas</div>
+      </div>
+    </div>
+
+    <!-- Botões de Ação Rápidos -->
+    <div class="action-buttons">
+      <button class="action-btn primary" id="addTaskBtn">
+        <i class="fas fa-plus"></i>
+        Nova Tarefa
+      </button>
+      <button class="action-btn success" id="startTimerBtn">
+        <i class="fas fa-clock"></i>
+        Iniciar Timer
+      </button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filter-container">
+      <button class="filter-btn active" data-filter="all">Todas</button>
+      <button class="filter-btn" data-filter="pending">Pendentes</button>
+      <button class="filter-btn" data-filter="today">Hoje</button>
+      <button class="filter-btn" data-filter="upcoming">Próximas</button>
+      <button class="filter-btn" data-filter="completed">Concluídas</button>
+    </div>
+
+    <!-- Lista de Tarefas -->
+    <div class="tasks-container">
+      <div class="task-list" id="taskList">
+        <!-- Tarefas serão carregadas aqui -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu Inferior -->
+  <nav class="bottom-nav">
+    <a href="#" class="nav-item active" data-view="tasks">
+      <i class="fas fa-tasks"></i>
+      <span>Tarefas</span>
+      <span class="nav-badge" id="pendingBadge">0</span>
+    </a>
+    <a href="#" class="nav-item" data-view="calendar">
+      <i class="fas fa-calendar"></i>
+      <span>Calendário</span>
+    </a>
+    <a href="#" class="nav-item" data-view="stats">
+      <i class="fas fa-chart-bar"></i>
+      <span>Estatísticas</span>
+    </a>
+    <a href="#" class="nav-item" data-view="settings">
+      <i class="fas fa-cog"></i>
+      <span>Configurações</span>
+    </a>
+  </nav>
+
+  <!-- Formulário de Tarefa -->
+  <div class="form-overlay" id="taskFormOverlay">
+    <div class="form-container">
+      <div class="form-header">
+        <h2 class="form-title">
+          <i class="fas fa-edit"></i>
+          <span id="formTitle">Nova Tarefa</span>
+        </h2>
+        <button class="form-close" id="closeFormBtn">&times;</button>
+      </div>
+      <form id="taskForm">
+        <div class="form-content">
+          <div class="form-group">
+            <label class="form-label" for="taskTitle">
+              <i class="fas fa-heading"></i>
+              Título da Tarefa
+            </label>
+            <input type="text" class="form-control" id="taskTitle" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="taskDescription">
+              <i class="fas fa-align-left"></i>
+              Descrição
+            </label>
+            <textarea class="form-control" id="taskDescription" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="taskSubject">
+              <i class="fas fa-book"></i>
+              Disciplina
+            </label>
+            <select class="form-control" id="taskSubject" required>
+              <option value="">Selecione uma disciplina</option>
+              <option value="matematica">Matemática</option>
+              <option value="portugues">Português</option>
+              <option value="historia">História</option>
+              <option value="ciencias">Ciências</option>
+              <option value="ingles">Inglês</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="taskDueDate">
+              <i class="fas fa-calendar-alt"></i>
+              Data de Entrega
+            </label>
+            <input type="date" class="form-control" id="taskDueDate" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="taskPriority">
+              <i class="fas fa-flag"></i>
+              Prioridade
+            </label>
+            <select class="form-control" id="taskPriority" required>
+              <option value="low">Baixa</option>
+              <option value="medium" selected>Média</option>
+              <option value="high">Alta</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-footer">
+          <button type="button" class="btn btn-secondary" id="cancelFormBtn">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="saveTaskBtn">
+            <i class="fas fa-save"></i>
+            Salvar Tarefa
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Temporizador Pomodoro -->
+  <div class="timer-overlay" id="timerOverlay">
+    <div class="timer-container">
+      <div class="timer-display" id="timerDisplay">25:00</div>
+      <div class="timer-progress">
+        <div class="timer-progress-fill" id="timerProgress"></div>
+      </div>
+      <div class="timer-modes">
+        <button class="timer-mode-btn active" data-mode="pomodoro">Foco (25:00)</button>
+        <button class="timer-mode-btn" data-mode="shortBreak">Pausa Curta (5:00)</button>
+        <button class="timer-mode-btn" data-mode="longBreak">Pausa Longa (15:00)</button>
+      </div>
+      <div class="timer-controls">
+        <button class="timer-btn primary" id="timerStartBtn">
+          <i class="fas fa-play"></i>
+          Iniciar
+        </button>
+        <button class="timer-btn secondary" id="timerPauseBtn" disabled>
+          <i class="fas fa-pause"></i>
+          Pausar
+        </button>
+        <button class="timer-btn secondary" id="timerResetBtn">
+          <i class="fas fa-redo"></i>
+          Resetar
+        </button>
+      </div>
+      <div class="timer-status" id="timerStatus">Pronto para começar!</div>
+      <button class="btn btn-secondary mt-20" id="closeTimerBtn">
+        <i class="fas fa-times"></i>
+        Fechar Timer
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmação -->
+  <div class="modal" id="confirmModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Confirmar Exclusão</h3>
+        <button class="modal-close" id="closeModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Tem certeza que deseja excluir esta tarefa? Esta ação não pode ser desfeita.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelDeleteBtn">Cancelar</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manifest.json (inline para funcionar offline) -->
+  <script type="application/json" id="manifest-data">
+    {
+      "name": "StudyFlow",
+      "short_name": "StudyFlow",
+      "description": "Gerenciador de Tarefas Escolares Offline",
+      "start_url": "/",
+      "display": "standalone",
+      "background_color": "#f5f7fa",
+      "theme_color": "#4361ee",
+      "orientation": "portrait-primary",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%234361ee%22/><text x=%2250%25%22 y=%2255%25%22 text-anchor=%22middle%22 font-family=%22Arial%22 font-size=%2240%22 fill=%22%23fff%22>📚</text></svg>",
+          "sizes": "192x192",
+          "type": "image/svg+xml",
+          "purpose": "any maskable"
+        },
+        {
+          "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%234361ee%22/><text x=%2250%25%22 y=%2255%25%22 text-anchor=%22middle%22 font-family=%22Arial%22 font-size=%2240%22 fill=%22%23fff%22>📚</text></svg>",
+          "sizes": "512x512",
+          "type": "image/svg+xml",
+          "purpose": "any maskable"
+        }
+      ]
+    }
+  </script>
+
+  <script>
+    // ========== IMPLEMENTAÇÃO PWA ==========
+
+    // Verificar se é PWA instalado
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || 
+                         window.navigator.standalone || 
+                         document.referrer.includes('android-app://');
+
+    // Detectar conexão com internet
+    let isOnline = navigator.onLine;
+    const connectionStatus = document.getElementById('connectionStatus');
+    const offlineIndicator = document.getElementById('offlineIndicator');
+    const syncBtn = document.getElementById('syncBtn');
+
+    // Atualizar status da conexão
+    function updateConnectionStatus() {
+      isOnline = navigator.onLine;
+      if (isOnline) {
+        connectionStatus.textContent = isStandalone ? '✅ App Instalado' : '✅ Conectado';
+        connectionStatus.style.color = '';
+        offlineIndicator.classList.remove('show');
+        syncBtn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+      } else {
+        connectionStatus.textContent = '⚠️ Offline';
+        connectionStatus.style.color = 'var(--warning)';
+        offlineIndicator.classList.add('show');
+        syncBtn.innerHTML = '<i class="fas fa-wifi-slash"></i>';
+      }
+    }
+
+    // Inicializar manifest PWA
+    function initPWA() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(err => {
+          console.log('Service Worker falhou:', err);
+        });
+      }
+      
+      // Solicitar instalação
+      let deferredPrompt;
+      
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        
+        // Mostrar botão de instalação após 5 segundos
+        setTimeout(() => {
+          if (deferredPrompt) {
+            showNotification('info', 'Instalar App', 
+              'Instale o StudyFlow para usar offline! Clique no botão de sincronização.');
+          }
+        }, 5000);
+      });
+      
+      // Botão de sincronização também pode instalar
+      syncBtn.addEventListener('click', () => {
+        if (!isOnline && deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then((choiceResult) => {
+            if (choiceResult.outcome === 'accepted') {
+              showNotification('success', 'App Instalado!', 
+                'StudyFlow foi instalado com sucesso. Agora funciona offline!');
+            }
+            deferredPrompt = null;
+          });
+        } else if (!isOnline) {
+          // Tentar sincronizar se houver conexão
+          if (isOnline) {
+            showNotification('info', 'Sincronizando...', 
+              'Suas tarefas serão sincronizadas quando online.');
+          } else {
+            showNotification('warning', 'Modo Offline', 
+              'Sem conexão. Trabalhando localmente.');
+          }
+        }
+      });
+    }
+
+    // ========== GERENCIAMENTO DE DADOS OFFLINE ==========
+
+    class OfflineStorage {
+      constructor() {
+        this.dbName = 'StudyFlowDB';
+        this.dbVersion = 1;
+        this.db = null;
+        this.init();
+      }
+
+      async init() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(this.dbName, this.dbVersion);
+          
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            this.db = request.result;
+            resolve();
+          };
+          
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            
+            // Criar store para tarefas
+            if (!db.objectStoreNames.contains('tasks')) {
+              const taskStore = db.createObjectStore('tasks', { keyPath: 'id' });
+              taskStore.createIndex('subject', 'subject', { unique: false });
+              taskStore.createIndex('dueDate', 'dueDate', { unique: false });
+              taskStore.createIndex('completed', 'completed', { unique: false });
+              taskStore.createIndex('priority', 'priority', { unique: false });
+            }
+            
+            // Criar store para configurações
+            if (!db.objectStoreNames.contains('settings')) {
+              db.createObjectStore('settings', { keyPath: 'key' });
+            }
+            
+            // Criar store para logs de sincronização
+            if (!db.objectStoreNames.contains('syncQueue')) {
+              db.createObjectStore('syncQueue', { keyPath: 'id', autoIncrement: true });
+            }
+          };
+        });
+      }
+
+      // Operações para tarefas
+      async saveTask(task) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['tasks'], 'readwrite');
+          const store = transaction.objectStore('tasks');
+          const request = store.put(task);
+          
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            // Adicionar à fila de sincronização se online
+            if (isOnline) {
+              this.addToSyncQueue('save', task);
+            }
+            resolve(request.result);
+          };
+        });
+      }
+
+      async getTasks(filter = {}) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['tasks'], 'readonly');
+          const store = transaction.objectStore('tasks');
+          const request = store.getAll();
+          
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            let tasks = request.result;
+            
+            // Aplicar filtros
+            if (filter.subject) {
+              tasks = tasks.filter(task => task.subject === filter.subject);
+            }
+            if (filter.completed !== undefined) {
+              tasks = tasks.filter(task => task.completed === filter.completed);
+            }
+            if (filter.priority) {
+              tasks = tasks.filter(task => task.priority === filter.priority);
+            }
+            if (filter.dueDate) {
+              tasks = tasks.filter(task => task.dueDate === filter.dueDate);
+            }
+            
+            // Ordenar por data e prioridade
+            tasks.sort((a, b) => {
+              if (a.completed !== b.completed) {
+                return a.completed ? 1 : -1;
+              }
+              if (a.priority === 'high' && b.priority !== 'high') return -1;
+              if (a.priority !== 'high' && b.priority === 'high') return 1;
+              return new Date(a.dueDate) - new Date(b.dueDate);
+            });
+            
+            resolve(tasks);
+          };
+        });
+      }
+
+      async deleteTask(id) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['tasks'], 'readwrite');
+          const store = transaction.objectStore('tasks');
+          const request = store.delete(id);
+          
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            // Adicionar à fila de sincronização se online
+            if (isOnline) {
+              this.addToSyncQueue('delete', { id });
+            }
+            resolve();
+          };
+        });
+      }
+
+      // Fila de sincronização
+      async addToSyncQueue(action, data) {
+        if (!isOnline) return;
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['syncQueue'], 'readwrite');
+          const store = transaction.objectStore('syncQueue');
+          const request = store.add({
+            action,
+            data,
+            timestamp: new Date().toISOString(),
+            synced: false
+          });
+          
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+        });
+      }
+
+      // Configurações
+      async saveSetting(key, value) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['settings'], 'readwrite');
+          const store = transaction.objectStore('settings');
+          const request = store.put({ key, value });
+          
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+        });
+      }
+
+      async getSetting(key, defaultValue = null) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['settings'], 'readonly');
+          const store = transaction.objectStore('settings');
+          const request = store.get(key);
+          
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            resolve(request.result ? request.result.value : defaultValue);
+          };
+        });
+      }
+    }
+
+    // ========== APLICAÇÃO PRINCIPAL ==========
+
+    class StudyFlowApp {
+      constructor() {
+        this.storage = null;
+        this.tasks = [];
+        this.currentFilter = 'all';
+        this.editingTaskId = null;
+        this.taskToDelete = null;
+        this.timer = null;
+        this.pomodoroCount = 0;
+        
+        this.init();
+      }
+
+      async init() {
+        try {
+          // Inicializar armazenamento offline
+          this.storage = new OfflineStorage();
+          await this.storage.init();
+          
+          // Carregar tarefas
+          await this.loadTasks();
+          
+          // Inicializar PWA
+          initPWA();
+          
+          // Configurar eventos
+          this.setupEventListeners();
+          
+          // Inicializar interface
+          this.renderTasks();
+          this.updateStats();
+          updateConnectionStatus();
+          
+          // Configurar data mínima para hoje
+          const today = new Date().toISOString().split('T')[0];
+          document.getElementById('taskDueDate').min = today;
+          document.getElementById('taskDueDate').value = today;
+          
+          console.log('StudyFlow App iniciado com sucesso!');
+          
+        } catch (error) {
+          console.error('Erro ao iniciar app:', error);
+          this.showError('Erro ao carregar aplicação');
+        }
+      }
+
+      setupEventListeners() {
+        // Eventos de conexão
+        window.addEventListener('online', () => {
+          updateConnectionStatus();
+          this.syncData();
+        });
+        
+        window.addEventListener('offline', updateConnectionStatus);
+        
+        // Formulário de tarefa
+        document.getElementById('taskForm').addEventListener('submit', (e) => this.handleTaskForm(e));
+        document.getElementById('addTaskBtn').addEventListener('click', () => this.showTaskForm());
+        document.getElementById('closeFormBtn').addEventListener('click', () => this.hideTaskForm());
+        document.getElementById('cancelFormBtn').addEventListener('click', () => this.hideTaskForm());
+        
+        // Filtros
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => this.handleFilterClick(e));
+        });
+        
+        // Navegação inferior
+        document.querySelectorAll('.nav-item').forEach(item => {
+          item.addEventListener('click', (e) => this.handleNavClick(e));
+        });
+        
+        // Temporizador
+        document.getElementById('startTimerBtn').addEventListener('click', () => this.showTimer());
+        document.getElementById('closeTimerBtn').addEventListener('click', () => this.hideTimer());
+        document.getElementById('timerStartBtn').addEventListener('click', () => this.startTimer());
+        document.getElementById('timerPauseBtn').addEventListener('click', () => this.pauseTimer());
+        document.getElementById('timerResetBtn').addEventListener('click', () => this.resetTimer());
+        
+        // Modal de confirmação
+        document.getElementById('closeModalBtn').addEventListener('click', () => this.hideModal());
+        document.getElementById('cancelDeleteBtn').addEventListener('click', () => this.hideModal());
+        document.getElementById('confirmDeleteBtn').addEventListener('click', () => this.confirmDeleteTask());
+        
+        // Modos do timer
+        document.querySelectorAll('.timer-mode-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => this.changeTimerMode(e));
+        });
+        
+        // Sincronização
+        syncBtn.addEventListener('click', () => this.syncData());
+        
+        // Prevenir fechamento acidental
+        window.addEventListener('beforeunload', (e) => {
+          if (this.timer && this.timer.isRunning) {
+            e.preventDefault();
+            e.returnValue = 'O temporizador está rodando. Tem certeza que deseja sair?';
+          }
+        });
+      }
+
+      async loadTasks() {
+        try {
+          this.tasks = await this.storage.getTasks();
+        } catch (error) {
+          console.error('Erro ao carregar tarefas:', error);
+          this.tasks = [];
+        }
+      }
+
+      async saveTask(taskData) {
+        try {
+          const task = {
+            id: this.editingTaskId || Date.now().toString(),
+            title: taskData.title,
+            description: taskData.description || '',
+            subject: taskData.subject,
+            dueDate: taskData.dueDate,
+            priority: taskData.priority,
+            completed: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+
+          await this.storage.saveTask(task);
+          
+          if (this.editingTaskId) {
+            const index = this.tasks.findIndex(t => t.id === this.editingTaskId);
+            if (index !== -1) {
+              this.tasks[index] = task;
+            }
+            this.showSuccess('Tarefa atualizada!');
+          } else {
+            this.tasks.unshift(task);
+            this.showSuccess('Tarefa criada!');
+          }
+
+          this.editingTaskId = null;
+          this.renderTasks();
+          this.updateStats();
+          this.hideTaskForm();
+
+        } catch (error) {
+          console.error('Erro ao salvar tarefa:', error);
+          this.showError('Erro ao salvar tarefa');
+        }
+      }
+
+      async deleteTask(id) {
+        try {
+          await this.storage.deleteTask(id);
+          this.tasks = this.tasks.filter(task => task.id !== id);
+          this.renderTasks();
+          this.updateStats();
+          this.showSuccess('Tarefa excluída!');
+          this.hideModal();
+        } catch (error) {
+          console.error('Erro ao excluir tarefa:', error);
+          this.showError('Erro ao excluir tarefa');
+        }
+      }
+
+      async toggleTaskCompletion(id) {
+        try {
+          const task = this.tasks.find(t => t.id === id);
+          if (task) {
+            task.completed = !task.completed;
+            task.updatedAt = new Date().toISOString();
+            await this.storage.saveTask(task);
+            
+            this.renderTasks();
+            this.updateStats();
+            
+            const status = task.completed ? 'concluída' : 'reaberta';
+            this.showSuccess(`Tarefa ${status}!`);
+          }
+        } catch (error) {
+          console.error('Erro ao alterar status:', error);
+        }
+      }
+
+      // Interface
+      showTaskForm(task = null) {
+        const overlay = document.getElementById('taskFormOverlay');
+        const formTitle = document.getElementById('formTitle');
+        
+        if (task) {
+          // Modo edição
+          this.editingTaskId = task.id;
+          formTitle.textContent = 'Editar Tarefa';
+          document.getElementById('taskTitle').value = task.title;
+          document.getElementById('taskDescription').value = task.description || '';
+          document.getElementById('taskSubject').value = task.subject;
+          document.getElementById('taskDueDate').value = task.dueDate;
+          document.getElementById('taskPriority').value = task.priority;
+        } else {
+          // Modo criação
+          this.editingTaskId = null;
+          formTitle.textContent = 'Nova Tarefa';
+          document.getElementById('taskForm').reset();
+          const today = new Date().toISOString().split('T')[0];
+          document.getElementById('taskDueDate').value = today;
+          document.getElementById('taskPriority').value = 'medium';
+        }
+        
+        overlay.classList.add('active');
+      }
+
+      hideTaskForm() {
+        document.getElementById('taskFormOverlay').classList.remove('active');
+        document.getElementById('taskForm').reset();
+        this.editingTaskId = null;
+      }
+
+      showTimer() {
+        document.getElementById('timerOverlay').classList.add('active');
+        this.initTimer();
+      }
+
+      hideTimer() {
+        document.getElementById('timerOverlay').classList.remove('active');
+        if (this.timer) {
+          this.pauseTimer();
+        }
+      }
+
+      showModal() {
+        document.getElementById('confirmModal').classList.add('active');
+      }
+
+      hideModal() {
+        document.getElementById('confirmModal').classList.remove('active');
+        this.taskToDelete = null;
+      }
+
+      // Renderização
+      renderTasks() {
+        const taskList = document.getElementById('taskList');
+        
+        // Filtrar tarefas
+        let filteredTasks = [...this.tasks];
+        
+        switch(this.currentFilter) {
+          case 'pending':
+            filteredTasks = filteredTasks.filter(task => !task.completed);
+            break;
+          case 'completed':
+            filteredTasks = filteredTasks.filter(task => task.completed);
+            break;
+          case 'today':
+            const today = new Date().toISOString().split('T')[0];
+            filteredTasks = filteredTasks.filter(task => task.dueDate === today && !task.completed);
+            break;
+          case 'upcoming':
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 7);
+            const nextWeek = tomorrow.toISOString().split('T')[0];
+            filteredTasks = filteredTasks.filter(task => 
+              task.dueDate <= nextWeek && !task.completed
+            );
+            break;
+        }
+        
+        if (filteredTasks.length === 0) {
+          const message = this.getEmptyStateMessage();
+          taskList.innerHTML = `
+            <div class="empty-state">
+              <i class="fas fa-tasks"></i>
+              <h3>${message.title}</h3>
+              <p>${message.description}</p>
+              ${message.button ? `<button class="btn btn-primary" onclick="app.showTaskForm()">
+                <i class="fas fa-plus"></i>
+                ${message.button}
+              </button>` : ''}
+            </div>
+          `;
+          return;
+        }
+        
+        taskList.innerHTML = filteredTasks.map(task => `
+          <div class="task-item ${task.completed ? 'completed' : ''} priority-${task.priority}">
+            <div class="task-header">
+              <div class="task-title">${this.escapeHtml(task.title)}</div>
+              <div class="task-actions">
+                <button class="task-btn complete" onclick="app.toggleTaskCompletion('${task.id}')" 
+                  title="${task.completed ? 'Reabrir tarefa' : 'Concluir tarefa'}">
+                  <i class="fas ${task.completed ? 'fa-undo' : 'fa-check'}"></i>
+                </button>
+                <button class="task-btn edit" onclick="app.showTaskForm(${JSON.stringify(task).replace(/"/g, '&quot;')})" 
+                  title="Editar tarefa">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="task-btn delete" onclick="app.confirmDelete('${task.id}')" 
+                  title="Excluir tarefa">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            <div class="task-meta">
+              <div class="meta-item">
+                <i class="fas fa-book"></i>
+                <span>${this.getSubjectName(task.subject)}</span>
+              </div>
+              <div class="meta-item">
+                <i class="fas fa-calendar-alt ${this.isTaskOverdue(task) ? 'fas fa-exclamation-circle' : ''}"></i>
+                <span style="${this.isTaskOverdue(task) ? 'color: var(--danger); font-weight: bold;' : ''}">
+                  ${this.formatDate(task.dueDate)} ${this.isTaskOverdue(task) ? ' (Atrasada!)' : ''}
+                </span>
+              </div>
+              <div class="meta-item">
+                <i class="fas fa-flag"></i>
+                <span>${this.getPriorityName(task.priority)}</span>
+              </div>
+            </div>
+            ${task.description ? `
+              <div class="task-desc">${this.escapeHtml(task.description)}</div>
+            ` : ''}
+            <div class="task-footer">
+              <div class="task-tags">
+                <span class="tag subject">${this.getSubjectName(task.subject)}</span>
+                <span class="tag priority priority-${task.priority}">${this.getPriorityName(task.priority)}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      updateStats() {
+        const total = this.tasks.length;
+        const completed = this.tasks.filter(task => task.completed).length;
+        const pending = total - completed;
+        
+        document.getElementById('totalTasks').textContent = total;
+        document.getElementById('pendingTasks').textContent = pending;
+        document.getElementById('completedTasks').textContent = completed;
+        document.getElementById('pendingBadge').textContent = pending > 0 ? pending : '';
+      }
+
+      // Temporizador Pomodoro
+      initTimer() {
+        if (!this.timer) {
+          this.timer = {
+            mode: 'pomodoro',
+            timeLeft: 25 * 60,
+            totalTime: 25 * 60,
+            isRunning: false,
+            intervalId: null
+          };
+        }
+        this.updateTimerDisplay();
+      }
+
+      startTimer() {
+        if (!this.timer || this.timer.isRunning) return;
+        
+        this.timer.isRunning = true;
+        this.timer.intervalId = setInterval(() => this.timerTick(), 1000);
+        
+        document.getElementById('timerStartBtn').disabled = true;
+        document.getElementById('timerPauseBtn').disabled = false;
+        document.getElementById('timerStatus').textContent = 'Foco no estudo!';
+        
+        // Vibrar se suportado
+        if (navigator.vibrate) {
+          navigator.vibrate(200);
+        }
+      }
+
+      pauseTimer() {
+        if (!this.timer || !this.timer.isRunning) return;
+        
+        this.timer.isRunning = false;
+        clearInterval(this.timer.intervalId);
+        
+        document.getElementById('timerStartBtn').disabled = false;
+        document.getElementById('timerPauseBtn').disabled = true;
+        document.getElementById('timerStatus').textContent = 'Pausado';
+      }
+
+      resetTimer() {
+        this.pauseTimer();
+        
+        if (this.timer.mode === 'pomodoro') {
+          this.timer.timeLeft = 25 * 60;
+          this.timer.totalTime = 25 * 60;
+        } else if (this.timer.mode === 'shortBreak') {
+          this.timer.timeLeft = 5 * 60;
+          this.timer.totalTime = 5 * 60;
+        } else {
+          this.timer.timeLeft = 15 * 60;
+          this.timer.totalTime = 15 * 60;
+        }
+        
+        this.updateTimerDisplay();
+        document.getElementById('timerStatus').textContent = 'Pronto para começar!';
+      }
+
+      timerTick() {
+        this.timer.timeLeft--;
+        this.updateTimerDisplay();
+        
+        if (this.timer.timeLeft <= 0) {
+          this.timerFinished();
+        }
+      }
+
+      timerFinished() {
+        this.pauseTimer();
+        this.pomodoroCount++;
+        
+        // Notificação
+        const message = this.timer.mode === 'pomodoro' 
+          ? 'Pomodoro concluído! Hora de uma pausa.'
+          : 'Pausa concluída! Hora de voltar ao trabalho.';
+        
+        this.showNotification('success', 'Temporizador', message);
+        
+        // Vibrar
+        if (navigator.vibrate) {
+          navigator.vibrate([200, 100, 200, 100, 200]);
+        }
+        
+        // Mudar modo automaticamente
+        if (this.timer.mode === 'pomodoro') {
+          if (this.pomodoroCount % 4 === 0) {
+            this.changeTimerMode('longBreak');
+          } else {
+            this.changeTimerMode('shortBreak');
+          }
+        } else {
+          this.changeTimerMode('pomodoro');
+        }
+        
+        // Auto-iniciar próximo timer
+        setTimeout(() => {
+          if (confirm(`${message} Iniciar próximo timer?`)) {
+            this.startTimer();
+          }
+        }, 500);
+      }
+
+      changeTimerMode(e) {
+        const mode = typeof e === 'string' ? e : e.currentTarget.dataset.mode;
+        
+        // Atualizar botões ativos
+        document.querySelectorAll('.timer-mode-btn').forEach(btn => {
+          btn.classList.remove('active');
+          if (btn.dataset.mode === mode) {
+            btn.classList.add('active');
+          }
+        });
+        
+        // Configurar timer
+        if (!this.timer) this.initTimer();
+        
+        this.timer.mode = mode;
+        if (mode === 'pomodoro') {
+          this.timer.timeLeft = 25 * 60;
+          this.timer.totalTime = 25 * 60;
+        } else if (mode === 'shortBreak') {
+          this.timer.timeLeft = 5 * 60;
+          this.timer.totalTime = 5 * 60;
+        } else {
+          this.timer.timeLeft = 15 * 60;
+          this.timer.totalTime = 15 * 60;
+        }
+        
+        this.updateTimerDisplay();
+        document.getElementById('timerStatus').textContent = `Modo ${this.getTimerModeName(mode)} configurado`;
+      }
+
+      updateTimerDisplay() {
+        if (!this.timer) return;
+        
+        const minutes = Math.floor(this.timer.timeLeft / 60);
+        const seconds = this.timer.timeLeft % 60;
+        
+        document.getElementById('timerDisplay').textContent = 
+          `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        
+        const progress = (this.timer.timeLeft / this.timer.totalTime) * 100;
+        document.getElementById('timerProgress').style.width = `${progress}%`;
+      }
+
+      // Manipulação de eventos
+      async handleTaskForm(e) {
+        e.preventDefault();
+        
+        const taskData = {
+          title: document.getElementById('taskTitle').value.trim(),
+          description: document.getElementById('taskDescription').value.trim(),
+          subject: document.getElementById('taskSubject').value,
+          dueDate: document.getElementById('taskDueDate').value,
+          priority: document.getElementById('taskPriority').value
+        };
+        
+        if (!taskData.title || !taskData.subject || !taskData.dueDate) {
+          this.showError('Preencha todos os campos obrigatórios!');
+          return;
+        }
+        
+        await this.saveTask(taskData);
+      }
+
+      handleFilterClick(e) {
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.classList.remove('active');
+        });
+        e.currentTarget.classList.add('active');
+        this.currentFilter = e.currentTarget.dataset.filter;
+        this.renderTasks();
+      }
+
+      handleNavClick(e) {
+        e.preventDefault();
+        
+        document.querySelectorAll('.nav-item').forEach(item => {
+          item.classList.remove('active');
+        });
+        e.currentTarget.classList.add('active');
+        
+        const view = e.currentTarget.dataset.view;
+        // Implementar navegação entre views
+        this.showNotification('info', 'Em desenvolvimento', `A view ${view} estará disponível em breve!`);
+      }
+
+      confirmDelete(id) {
+        const task = this.tasks.find(t => t.id === id);
+        if (task) {
+          this.taskToDelete = id;
+          this.showModal();
+        }
+      }
+
+      async confirmDeleteTask() {
+        if (this.taskToDelete) {
+          await this.deleteTask(this.taskToDelete);
+        }
+      }
+
+      async syncData() {
+        if (!isOnline) {
+          this.showWarning('Sem conexão com a internet');
+          return;
+        }
+        
+        try {
+          // Simular sincronização com servidor
+          this.showNotification('info', 'Sincronizando...', 'Atualizando dados...');
+          
+          // Aqui você implementaria a sincronização real com seu backend
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          
+          this.showSuccess('Dados sincronizados!');
+          
+        } catch (error) {
+          console.error('Erro na sincronização:', error);
+          this.showError('Falha na sincronização');
+        }
+      }
+
+      // Utilitários
+      getSubjectName(key) {
+        const subjects = {
+          'matematica': 'Matemática',
+          'portugues': 'Português',
+          'historia': 'História',
+          'ciencias': 'Ciências',
+          'ingles': 'Inglês',
+          'outro': 'Outro'
+        };
+        return subjects[key] || 'Outro';
+      }
+
+      getPriorityName(priority) {
+        const names = {
+          'low': 'Baixa',
+          'medium': 'Média',
+          'high': 'Alta'
+        };
+        return names[priority] || priority;
+      }
+
+      getTimerModeName(mode) {
+        const names = {
+          'pomodoro': 'Foco',
+          'shortBreak': 'Pausa Curta',
+          'longBreak': 'Pausa Longa'
+        };
+        return names[mode] || mode;
+      }
+
+      formatDate(dateString) {
+        const date = new Date(dateString);
+        const today = new Date();
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        
+        if (date.toDateString() === today.toDateString()) return 'Hoje';
+        if (date.toDateString() === tomorrow.toDateString()) return 'Amanhã';
+        
+        return date.toLocaleDateString('pt-BR');
+      }
+
+      isTaskOverdue(task) {
+        return !task.completed && new Date(task.dueDate) < new Date();
+      }
+
+      getEmptyStateMessage() {
+        switch(this.currentFilter) {
+          case 'pending':
+            return {
+              title: 'Nenhuma tarefa pendente',
+              description: 'Parabéns! Você completou todas as tarefas.',
+              button: 'Criar Nova Tarefa'
+            };
+          case 'completed':
+            return {
+              title: 'Nenhuma tarefa concluída',
+              description: 'Complete algumas tarefas para vê-las aqui.',
+              button: null
+            };
+          case 'today':
+            return {
+              title: 'Nada para hoje',
+              description: 'Você não tem tarefas com vencimento para hoje.',
+              button: 'Criar Tarefa para Hoje'
+            };
+          case 'upcoming':
+            return {
+              title: 'Sem tarefas próximas',
+              description: 'Você não tem tarefas para os próximos 7 dias.',
+              button: 'Planejar Tarefas'
+            };
+          default:
+            return {
+              title: 'Nenhuma tarefa ainda',
+              description: 'Comece adicionando sua primeira tarefa escolar!',
+              button: 'Criar Primeira Tarefa'
+            };
+        }
+      }
+
+      escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // Notificações
+      showNotification(type, title, message) {
+        const notification = document.getElementById('notification');
+        const icon = notification.querySelector('i');
+        const notificationTitle = document.getElementById('notificationTitle');
+        const notificationMessage = document.getElementById('notificationMessage');
+        
+        // Atualizar classe e ícone
+        notification.className = 'notification';
+        notification.classList.add(type);
+        
+        if (type === 'success') {
+          icon.className = 'fas fa-check-circle';
+        } else if (type === 'warning') {
+          icon.className = 'fas fa-exclamation-triangle';
+        } else if (type === 'error') {
+          icon.className = 'fas fa-exclamation-circle';
+        } else {
+          icon.className = 'fas fa-info-circle';
+        }
+        
+        // Atualizar conteúdo
+        notificationTitle.textContent = title;
+        notificationMessage.textContent = message;
+        
+        // Mostrar notificação
+        notification.classList.add('show');
+        
+        // Ocultar após 3 segundos
+        setTimeout(() => {
+          notification.classList.remove('show');
+        }, 3000);
+      }
+
+      showSuccess(message) {
+        this.showNotification('success', 'Sucesso!', message);
+      }
+
+      showError(message) {
+        this.showNotification('error', 'Erro!', message);
+      }
+
+      showWarning(message) {
+        this.showNotification('warning', 'Atenção!', message);
+      }
+
+      showInfo(message) {
+        this.showNotification('info', 'Informação', message);
+      }
+    }
+
+    // ========== SERVICE WORKER EM-LINE ==========
+
+    // Criar Service Worker dinamicamente
+    const createServiceWorker = () => {
+      const swCode = `
+        const CACHE_NAME = 'studyflow-v1';
+        const ASSETS_TO_CACHE = [
+          '/',
+          '/index.html',
+          '/manifest.json',
+          'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
+        ];
+
+        // Instalação
+        self.addEventListener('install', event => {
+          event.waitUntil(
+            caches.open(CACHE_NAME)
+              .then(cache => {
+                console.log('Cache aberto');
+                return cache.addAll(ASSETS_TO_CACHE);
+              })
+              .then(() => self.skipWaiting())
+          );
+        });
+
+        // Ativação
+        self.addEventListener('activate', event => {
+          event.waitUntil(
+            caches.keys().then(cacheNames => {
+              return Promise.all(
+                cacheNames.map(cacheName => {
+                  if (cacheName !== CACHE_NAME) {
+                    console.log('Removendo cache antigo:', cacheName);
+                    return caches.delete(cacheName);
+                  }
+                })
+              );
+            }).then(() => self.clients.claim())
+          );
+        });
+
+        // Interceptar requisições
+        self.addEventListener('fetch', event => {
+          // Ignorar requisições não GET
+          if (event.request.method !== 'GET') return;
+
+          event.respondWith(
+            caches.match(event.request)
+              .then(response => {
+                // Retornar do cache se encontrado
+                if (response) {
+                  return response;
+                }
+
+                // Buscar da rede
+                return fetch(event.request)
+                  .then(response => {
+                    // Não cachear se não for bem-sucedida
+                    if (!response || response.status !== 200 || response.type !== 'basic') {
+                      return response;
+                    }
+
+                    // Clonar resposta para cache
+                    const responseToCache = response.clone();
+                    caches.open(CACHE_NAME)
+                      .then(cache => {
+                        cache.put(event.request, responseToCache);
+                      });
+
+                    return response;
+                  })
+                  .catch(() => {
+                    // Fallback para página offline
+                    if (event.request.headers.get('accept').includes('text/html')) {
+                      return caches.match('/');
+                    }
+                  });
+              })
+          );
+        });
+
+        // Sincronização em background
+        self.addEventListener('sync', event => {
+          if (event.tag === 'sync-tasks') {
+            event.waitUntil(syncTasks());
+          }
+        });
+
+        async function syncTasks() {
+          // Implementar sincronização com backend
+          console.log('Sincronizando tarefas...');
+        }
+      `;
+
+      const blob = new Blob([swCode], { type: 'application/javascript' });
+      return URL.createObjectURL(blob);
+    };
+
+    // Registrar Service Worker
+    if ('serviceWorker' in navigator) {
+      const swUrl = createServiceWorker();
+      navigator.serviceWorker.register(swUrl)
+        .then(reg => console.log('Service Worker registrado:', reg))
+        .catch(err => console.log('Falha ao registrar Service Worker:', err));
+    }
+
+    // ========== INICIAR APLICAÇÃO ==========
+
+    // Criar instância global da aplicação
+    window.app = new StudyFlowApp();
+
+    // Suporte para instalação
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      window.deferredPrompt = e;
+      
+      // Mostrar botão de instalação
+      setTimeout(() => {
+        if (window.deferredPrompt) {
+          app.showInfo('Instale o StudyFlow para usar offline!');
+        }
+      }, 3000);
+    });
+
+    // Atualizar manifest dinamicamente
+    const manifestData = JSON.parse(document.getElementById('manifest-data').textContent);
+    const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/json' });
+    const manifestUrl = URL.createObjectURL(manifestBlob);
+    
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = manifestUrl;
+    document.head.appendChild(manifestLink);
+
+    // Adicionar ícone dinâmico
+    const iconLink = document.createElement('link');
+    iconLink.rel = 'icon';
+    iconLink.href = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%234361ee%22/><text x=%2250%25%22 y=%2255%25%22 text-anchor=%22middle%22 font-family=%22Arial%22 font-size=%2240%22 fill=%22%23fff%22>📚</text></svg>';
+    document.head.appendChild(iconLink);
+
+    // Suporte para tela cheia em iOS
+    if ('standalone' in navigator) {
+      document.documentElement.style.setProperty('--safe-area-inset-top', 'env(safe-area-inset-top)');
+      document.documentElement.style.setProperty('--safe-area-inset-bottom', 'env(safe-area-inset-bottom)');
+    }
+  </script>
+</body>
+</html>
